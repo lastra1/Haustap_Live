@@ -2,12 +2,12 @@ services:
   - type: web
     name: haustap-laravel-api
     env: docker
-    dockerfilePath: ./Dockerfile
-    dockerContext: ./
+    dockerfilePath: ./Haustap_Capstone-Haustap_Connecting/Haustap_Capstone-Haustap_Connecting/backend/Dockerfile
+    dockerContext: ./Haustap_Capstone-Haustap_Connecting/Haustap_Capstone-Haustap_Connecting/backend
     envVars:
       # Application Settings
       - key: APP_NAME
-        value: HausTap Service Booking API
+        value: "HausTap Service Booking Platform"
       - key: APP_ENV
         value: production
       - key: APP_DEBUG
@@ -20,28 +20,28 @@ services:
       - key: APP_KEY
         generateValue: true
       
-      # Database Configuration (PostgreSQL)
+      # Database Configuration (MySQL)
       - key: DB_CONNECTION
-        value: pgsql
+        value: mysql
       - key: DB_HOST
         fromDatabase:
-          name: haustap-postgres
+          name: haustap-mysql
           property: host
       - key: DB_PORT
         fromDatabase:
-          name: haustap-postgres
+          name: haustap-mysql
           property: port
       - key: DB_DATABASE
         fromDatabase:
-          name: haustap-postgres
+          name: haustap-mysql
           property: database
       - key: DB_USERNAME
         fromDatabase:
-          name: haustap-postgres
+          name: haustap-mysql
           property: user
       - key: DB_PASSWORD
         fromDatabase:
-          name: haustap-postgres
+          name: haustap-mysql
           property: password
       
       # Session & Security
@@ -56,11 +56,15 @@ services:
           name: haustap-laravel-api
           type: web
           property: host
+      
+      # Sanctum Configuration
       - key: SANCTUM_STATEFUL_DOMAINS
         fromService:
           name: haustap-laravel-api
           type: web
           property: host
+      
+      # CORS Configuration
       - key: CORS_ALLOWED_ORIGINS
         fromService:
           name: haustap-laravel-api
@@ -85,7 +89,7 @@ services:
       - key: LOG_LEVEL
         value: info
       
-      # Mail Configuration (Using Mailtrap for production)
+      # Mail Configuration
       - key: MAIL_MAILER
         value: smtp
       - key: MAIL_HOST
@@ -102,34 +106,8 @@ services:
         value: noreply@haustap.com
       - key: MAIL_FROM_NAME
         value: "${APP_NAME}"
-      
-      # Firebase Configuration (Required)
-      - key: FIREBASE_PROJECT_ID
-        sync: false
-      - key: FIREBASE_PRIVATE_KEY_ID
-        sync: false
-      - key: FIREBASE_PRIVATE_KEY
-        sync: false
-      - key: FIREBASE_CLIENT_EMAIL
-        sync: false
-      - key: FIREBASE_CLIENT_ID
-        sync: false
-      - key: FIREBASE_AUTH_URI
-        value: https://accounts.google.com/o/oauth2/auth
-      - key: FIREBASE_TOKEN_URI
-        value: https://oauth2.googleapis.com/token
-      - key: FIREBASE_AUTH_PROVIDER_X509_CERT_URL
-        value: https://www.googleapis.com/oauth2/v1/certs
-      - key: FIREBASE_CLIENT_X509_CERT_URL
-        sync: false
     
     buildCommand: |
-      # Navigate to backend API directory
-      cd backend/api
-      
-      # Copy environment file
-      cp .env.example .env
-      
       # Install PHP dependencies
       composer install --no-dev --optimize-autoloader --no-interaction
       
@@ -142,9 +120,6 @@ services:
       php artisan view:cache
     
     startCommand: |
-      # Navigate to backend API directory
-      cd backend/api
-      
       # Run database migrations
       php artisan migrate --force
       
@@ -155,7 +130,7 @@ services:
     autoDeploy: true
     
 databases:
-  - name: haustap-postgres
+  - name: haustap-mysql
     databaseName: haustap_production
     user: haustap_user
     plan: starter

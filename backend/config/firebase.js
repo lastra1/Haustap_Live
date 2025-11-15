@@ -12,29 +12,47 @@ const initializeFirebase = async () => {
       return;
     }
 
-    // Initialize Firebase Admin SDK
-    const serviceAccountPath = process.env.FIREBASE_CREDENTIALS_PATH || './config/firebase-service-account.json';
-    
+    // Try to get service account from environment variable first
+    let serviceAccount;
     try {
-      const serviceAccount = require(serviceAccountPath);
-      
-      firebaseApp = admin.initializeApp({
-        credential: admin.credential.cert(serviceAccount),
-        databaseURL: process.env.FIREBASE_DATABASE_URL || `https://${process.env.FIREBASE_PROJECT_ID}.firebaseio.com`
-      });
-      
-      logger.info('Firebase Admin SDK initialized successfully');
+      const serviceAccountJson = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+      if (serviceAccountJson) {
+        serviceAccount = JSON.parse(serviceAccountJson);
+        logger.info('Using Firebase service account from environment variable');
+      } else {
+        throw new Error('FIREBASE_SERVICE_ACCOUNT_JSON not found');
+      }
     } catch (error) {
-      logger.warn('Firebase service account not found, using emulator mode');
-      // Fallback to emulator mode for development
-      firebaseApp = admin.initializeApp({
-        projectId: process.env.FIREBASE_PROJECT_ID || 'haustap-booking-system',
-        databaseURL: process.env.FIREBASE_DATABASE_URL || 'http://localhost:9000?ns=haustap-booking-system'
-      });
+      logger.warn('FIREBASE_SERVICE_ACCOUNT_JSON not found, trying file path...');
+      
+      // Fallback to file path
+      try {
+        const serviceAccountPath = process.env.FIREBASE_CREDENTIALS_PATH || './storage/app/firebase/service-account.json';
+        serviceAccount = require(serviceAccountPath);
+        logger.info('Using Firebase service account from file');
+      } catch (fileError) {
+        logger.warn('Firebase service account file not found, using emulator mode');
+        // Fallback to emulator mode for development
+        firebaseApp = admin.initializeApp({
+          projectId: process.env.FIREBASE_PROJECT_ID || 'haustap-booking-system',
+          databaseURL: process.env.FIREBASE_DATABASE_URL || 'https://haustap-booking-system-default-rtdb.asia-southeast1.firebasedatabase.app'
+        });
+        return;
+      }
     }
+
+    // Initialize Firebase Admin SDK with service account
+    firebaseApp = admin.initializeApp({
+      credential: admin.credential.cert(serviceAccount),
+      databaseURL: process.env.FIREBASE_DATABASE_URL || 'https://haustap-booking-system-default-rtdb.asia-southeast1.firebasedatabase.app'
+    });
+    
+    logger.info('Firebase Admin SDK initialized successfully');
+    
   } catch (error) {
     logger.error('Failed to initialize Firebase:', error);
     // Don't throw error, let the app continue without Firebase
+    logger.warn('Continuing without Firebase connection');
   }
 };
 
@@ -51,10 +69,17 @@ const getAuth = () => {
   }
   return admin.auth();
 };
+const getRealtimeDatabase = () => {
+  if (!firebaseApp) {
+    throw new Error('Firebase not initialized');
+  }
+  return admin.database();
+};
 
 module.exports = {
   initializeFirebase,
   getFirebaseApp,
   getFirestore,
-  getAuth
+  getAuth,
+  getRealtimeDatabase
 };
