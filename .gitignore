@@ -23,6 +23,8 @@ Desktop.ini
 logs/
 storage/logs/*
 !storage/logs/.gitkeep
+public/storage
+storage/*.key
 # Ephemeral local logs and snapshots
 .compose_*.txt
 .docker_*.txt
